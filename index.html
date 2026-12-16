@@ -3,11 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>САМОЛЕТКУБ</title>
-    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D0%A1%D0%90%D0%9C%D0%9E%D0%9B%D0%95%D0%A2%D0%9A%D0%A3%D0%91%22%2C%22short_name%22%3A%22%D0%A1%D0%90%D0%9C%D0%9E%D0%9B%D0%95%D0%A2%D0%9A%D0%A3%D0%91%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a252f%22%2C%22theme_color%22%3A%22%231a252f%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox%3D'0 0 512 512'%253E%253Crect fill%3D'%25231a252f' width%3D'512' height%3D'512' rx%3D'100'%2F%253E%253Ctext x%3D'256' y%3D'320' text-anchor%3D'middle' fill%3D'%2523f1c40f' font-size%3D'250' font-family%3D'Arial'%253E%E2%9C%88%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="САМОЛЕТКУБ">
+    <title>Самолёткуб</title>
     <meta name="theme-color" content="#1a252f">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -135,33 +131,60 @@
         .stats-summary { font-weight: bold; color: #2ecc71; margin-top: 6px; text-align: center; font-size: 13px; }
         .footer { margin-top: 15px; text-align: center; color: #7f8c8d; font-size: 10px; letter-spacing: 1px; padding: 8px; }
         .footer span { color: #d4a017; font-weight: bold; }
+
+        :root { --cell: 26px; --gap: 1px; --side: 17px; }
+        html, body { width:100%; height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+        body { display:block; padding:0; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+        body * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+        input { -webkit-user-select:text; user-select:text; }
+        #app { position:fixed; inset:0; display:flex; flex-direction:column; padding: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap:5px; overflow:hidden; }
+        header { flex:none; display:flex; align-items:center; justify-content:space-between; gap:5px; width:100%; max-width:1100px; margin:0 auto; }
+        h1 { font-size:clamp(15px,4vw,25px); letter-spacing:0; margin:0; white-space:nowrap; }
+        .toolbar { display:flex; gap:5px; flex-wrap:nowrap; }
+        .tool-btn { background:#34495e;color:#ecf0f1; font-size:11px; padding:7px 8px; letter-spacing:0; text-transform:none; white-space:nowrap; }
+        #setupSummary { color:#b9c9d4; font-size:clamp(10px,2.7vw,13px); text-align:center; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #app .scoreboard { margin:0 auto; padding:3px 10px; font-size:12px; line-height:1.15; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
+        .game-container { flex:1 1 0; min-height:0; min-width:0; flex-wrap:nowrap; align-items:center; justify-content:center; gap:5px; overflow:hidden; }
+        .game-container.stacked { flex-direction:column; }
+        .player-section { flex:none; padding:4px; border-width:1px; border-radius:8px; max-width:100%; }
+        .player-section h2 { font-size:clamp(10px,2.8vw,14px); margin:0 0 2px; letter-spacing:0; line-height:15px; }
+        .grid { grid-template-columns:repeat(10,var(--cell)); grid-template-rows:repeat(10,var(--cell)); gap:var(--gap); padding:2px; border-width:1px; }
+        .cell { width:var(--cell); height:var(--cell); font-size:clamp(9px,calc(var(--cell)*0.7),19px); touch-action:manipulation; }
+        .cell:active { transform:none; }
+        .col-labels-top,.col-labels-bottom { gap:var(--gap); font-size:clamp(8px,calc(var(--side)*0.68),13px); letter-spacing:0; }
+        .col-labels-top div,.col-labels-bottom div { width:var(--cell);height:var(--side); }
+        .row-label-left,.row-label-right { gap:var(--gap); justify-content:center; font-size:clamp(8px,calc(var(--side)*0.68),13px); letter-spacing:0; }
+        .row-label-left div,.row-label-right div { width:var(--side);height:var(--cell); }
+        .status-message { margin:0; padding:2px 3px; flex:none; font-size:clamp(10px,2.9vw,13px); min-height:17px; line-height:1.25; max-height:34px; overflow:hidden; }
+        .controls { flex:none; margin:0; gap:5px; flex-wrap:wrap; align-items:center; }
+        .controls button { font-size:clamp(10px,2.7vw,13px); padding:8px 10px; letter-spacing:0; }
+        [hidden] { display:none!important; }
+        .overlay { position:fixed; inset:0; z-index:20; background:rgba(9,17,25,.82); display:flex; align-items:center; justify-content:center; padding:10px; overflow:hidden; }
+        .panel { width:min(440px,100%); max-height:100%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; background:#243342; border:1px solid #5b7788; border-radius:12px; padding:16px; box-shadow:0 14px 40px #0008; }
+        .panel h2 { color:#f1c40f; font-size:18px; margin-bottom:12px; }
+        .panel h3 { font-size:14px; color:#f1c40f; margin-bottom:6px; }
+        .panel p,.panel li { font-size:14px; line-height:1.55; margin:0 0 9px; }
+        .panel ol { padding-left:20px; }
+        .panel .names-container { margin-top:12px; }
+        .panel .names-container input { font-size:16px; width:min(145px,44%); }
+        .panel .mode-select,.panel .hq-select,.panel .difficulty-select { margin-bottom:10px; }
+        .panel .stats-container { margin:0; padding:0; max-height:none; overflow:visible; border:0;background:transparent; }
+        .panel .footer { margin:10px 0 0; padding:0; }
+        .panel-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap; }
+        .panel-actions button { background:#405c6d; color:white; letter-spacing:0; }
+        .panel-actions .primary { background:#e67e22; }
+        .winner-select { display:flex; margin-top:8px; }
+        @media(max-width:350px) { .tool-btn { padding:6px; font-size:10px; } .controls button { padding:7px 8px; } }
+        @media(max-height:400px) and (orientation:landscape) { #app{gap:3px;} .status-message{min-height:14px;font-size:10px;} .controls button{padding:5px 9px;} .tool-btn{padding:5px 8px;} }
+        @media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
     </style>
 </head>
 <body>
-    <h1>✈️ САМОЛЕТКУБ ✈️</h1>
-
-    <div class="mode-select">
-        <button class="mode-btn active" id="modeFriend">👥 С другом</button>
-        <button class="mode-btn" id="modeBot">🤖 С ботом</button>
-    </div>
-
-    <div class="hq-select">
-        <button class="hq-btn active" data-hq="on">🏛️ Со штабом</button>
-        <button class="hq-btn" data-hq="off">🚫 Без штаба</button>
-    </div>
-
-    <div class="difficulty-select" id="difficultySelect">
-        <button class="diff-btn easy active" data-diff="easy">🟢 Лёгкий</button>
-        <button class="diff-btn medium" data-diff="medium">🟡 Средний</button>
-        <button class="diff-btn hard" data-diff="hard">🔴 Сложный</button>
-    </div>
-
-    <div class="scoreboard" id="scoreboard"></div>
-    <div class="names-container">
-        <input type="text" id="myName" placeholder="Моё имя" maxlength="12">
-        <input type="text" id="oppName" placeholder="Соперник" maxlength="12">
-    </div>
-    <div class="game-container">
+    <main id="app">
+      <header><h1>Самолёткуб</h1><nav class="toolbar" aria-label="Меню"><button class="tool-btn" id="btnSetup">Настройки</button><button class="tool-btn" id="btnHelp">Правила</button><button class="tool-btn" id="btnStats">Счёт</button></nav></header>
+      <div id="setupSummary"></div>
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="game-container">
         <div class="player-section">
             <h2>🛡️ МОЙ ФЛОТ</h2>
             <div class="field-container">
@@ -187,36 +210,139 @@
             </div>
         </div>
     </div>
-    <div class="status-message" id="statusMessage"></div>
-    <div class="controls">
+      <div class="status-message" id="statusMessage"></div>
+      <div class="controls">
         <button class="btn-shuffle" id="btnShuffle">🔀 Перемешать</button>
         <button class="btn-battle" id="btnBattle">⚔️ В БОЙ</button>
         <button class="btn-continue" id="btnContinue">▶️ Играем дальше</button>
         <button class="btn-finish" id="btnFinish">🏁 Завершить партию</button>
     </div>
-    <div class="winner-select" id="winnerSelect">
-        <span>Кто победил?</span>
-        <button class="btn-win-me" id="btnWinMe">🏆 Я</button>
-        <button class="btn-win-opp" id="btnWinOpp">💀 Соперник</button>
-        <button class="btn-cancel" id="btnCancelFinish">❌ Отмена</button>
+    </main>
+    <div class="overlay" id="overlay" hidden>
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+        <h2 id="panelTitle"></h2>
+        <div id="panelSetup" hidden><h3>Режим игры</h3><div class="mode-select">
+        <button class="mode-btn active" id="modeFriend">👥 С другом</button>
+        <button class="mode-btn" id="modeBot">🤖 С ботом</button>
     </div>
-    <div class="stats-container" id="statsContainer">
+
+    <div class="hq-select">
+        <button class="hq-btn active" data-hq="on">🏛️ Со штабом</button>
+        <button class="hq-btn" data-hq="off">🚫 Без штаба</button>
+    </div>
+
+    <div class="difficulty-select" id="difficultySelect">
+        <button class="diff-btn easy active" data-diff="easy">🟢 Лёгкий</button>
+        <button class="diff-btn medium" data-diff="medium">🟡 Средний</button>
+        <button class="diff-btn hard" data-diff="hard">🔴 Сложный</button>
+    </div><h3>Имена игроков</h3><div class="names-container">
+        <input type="text" id="myName" placeholder="Моё имя" maxlength="12">
+        <input type="text" id="oppName" placeholder="Соперник" maxlength="12">
+    </div></div>
+        <div id="panelHelp" hidden><p>Настольная игра из 90-х. Расставь свой флот: самолёт, пароход, два танка, пять человечков и, по выбору, штаб.</p><ol><li>Выбери режим в настройках. Нажми «Перемешать», затем «В бой».</li><li><b>С ботом:</b> нажимай клетки поля врага. После попадания стреляй ещё, после промаха ходит бот.</li><li><b>С другом:</b> каждый играет на своём устройстве. Называйте координаты друг другу. На поле врага нажимай клетку: точка — мимо, крестик — попадание, ещё раз — очистка. На своём поле отмечай выстрелы друга.</li><li>Побеждает тот, кто уничтожил все фигуры соперника или попал в штаб.</li></ol><p>В режиме с другом при завершении партии отметьте победителя, чтобы сохранить счёт.</p><div class="footer">
+        © <span>2026</span> | Разработчик: <span>Сахаяна Скрябина</span>
+    </div></div>
+        <div id="panelStats" hidden><div class="stats-container" id="statsContainer">
         <h3>📊 СТАТИСТИКА</h3>
         <div id="statsList">Нет сыгранных партий</div>
         <div class="stats-summary" id="statsSummary"></div>
         <button class="btn-clear-stats" id="btnClearStats">🗑 Сбросить статистику</button>
+    </div></div>
+        <div id="panelWinner" hidden><div class="winner-select" id="winnerSelect">
+        <span>Кто победил?</span>
+        <button class="btn-win-me" id="btnWinMe">🏆 Я</button>
+        <button class="btn-win-opp" id="btnWinOpp">💀 Соперник</button>
+        <button class="btn-cancel" id="btnCancelFinish">❌ Отмена</button>
+    </div></div>
+        <div id="panelMessage" hidden><p id="messageText"></p><div class="panel-actions"><button id="messageCancel">Отмена</button><button class="primary" id="messageOkay">ОК</button></div></div>
+        <div class="panel-actions" id="panelCloseActions"><button class="primary" id="panelClose">Готово</button></div>
+      </section>
     </div>
-    <div class="footer">
-        © <span>2026</span> | Разработчик: <span>Сахаяна Скрябина</span>
-    </div>
+    <div class="overlay" id="loading" role="status"><section class="panel"><h2>Самолёткуб</h2><p>Загрузка игры…</p></section></div>
 
     <script>
-        if ('serviceWorker' in navigator) {
-            const swCode = `self.addEventListener('install',(e)=>{e.waitUntil(caches.open('samoletkub-v14').then(c=>c.addAll(['./'])));self.skipWaiting();});self.addEventListener('fetch',(e)=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
-            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode],{type:'application/javascript'}))).catch(()=>{});
-        }
 
-        (function() {
+        (async function() {
+            const $ = id => document.getElementById(id);
+            let ysdk = null, sdkPlaying = false, platformPaused = false, adOpen = false, botTimer = null, resultRecorded = false, gamesCompleted = 0, lastAd = Date.now();
+            let pendingBot = false, currentPanel = null, messageAction = null, returnPanel = null;
+            const safe = (fn) => { try { return fn(); } catch (_) {} };
+            const panelIds = { setup:'panelSetup', help:'panelHelp', stats:'panelStats', winner:'panelWinner', message:'panelMessage' };
+            const titles = { setup:'Настройки', help:'Правила игры', stats:'Статистика', winner:'Завершение партии', message:'Самолёткуб' };
+            function openPanel(kind) {
+                currentPanel = kind;
+                Object.entries(panelIds).forEach(([k,id]) => $(id).hidden = k !== kind);
+                $('panelTitle').textContent = titles[kind];
+                $('panelCloseActions').hidden = kind === 'message' || kind === 'winner';
+                $('overlay').hidden = false;
+                updateActivity();
+            }
+            function closePanel() { currentPanel = null; $('overlay').hidden = true; updateActivity(); }
+            function notify(message, action = null) {
+                returnPanel = currentPanel;
+                messageAction = action;
+                $('messageText').textContent = message;
+                $('messageCancel').hidden = !action;
+                $('messageOkay').textContent = action ? 'Да' : 'ОК';
+                openPanel('message');
+            }
+            function dismissMessage(confirmed) {
+                const action = messageAction, previous = returnPanel;
+                messageAction = null; returnPanel = null;
+                if(previous && previous !== 'message') openPanel(previous); else closePanel();
+                if(confirmed && action) action();
+            }
+            function activePlay() { return battleMode && !gameOver && !document.hidden && !platformPaused && !adOpen && !currentPanel; }
+            function updateActivity() {
+                const active = activePlay();
+                if (active !== sdkPlaying) {
+                    sdkPlaying = active;
+                    safe(() => ysdk?.features?.GameplayAPI?.[active ? 'start' : 'stop']());
+                }
+                if (!active && botTimer !== null) { clearTimeout(botTimer); botTimer = null; }
+                if (active && pendingBot && botTimer === null) scheduleBot(550);
+            }
+            function scheduleBot(ms) {
+                pendingBot = true;
+                if(!activePlay() || botTimer !== null) return;
+                botTimer = setTimeout(() => {
+                    botTimer = null;
+                    if(!activePlay()) return;
+                    pendingBot = false; botTurn();
+                }, ms);
+            }
+            function resetBot() { pendingBot = false; if(botTimer !== null) clearTimeout(botTimer); botTimer = null; }
+            function maybeAd() {
+                gamesCompleted++;
+                if(!ysdk?.adv || gamesCompleted % 2 !== 0 || Date.now()-lastAd < 120000 || adOpen) return;
+                adOpen = true; lastAd = Date.now(); updateActivity();
+                const done = () => { adOpen = false; updateActivity(); };
+                try { ysdk.adv.showFullscreenAdv({callbacks:{onOpen:()=>{},onClose:done,onError:done,onOffline:done}}); } catch(_) { done(); }
+            }
+            function fitBoards() {
+                const el = document.querySelector('.game-container'), w=el.clientWidth, h=el.clientHeight;
+                if(!w || !h) return;
+                const cellFor = (cols, rows) => {
+                    let best=5;
+                    for(let c=5;c<=44;c++) {
+                        const side=Math.max(9,Math.min(18,Math.round(c*.6)));
+                        const sectionW=10*c+9+6+2*side+10;
+                        const sectionH=10*c+9+6+2*side+27;
+                        if(cols*sectionW+(cols-1)*5 <= w && rows*sectionH+(rows-1)*5 <= h) best=c;
+                    }
+                    return best;
+                };
+                const sideBySide=cellFor(2,1), stacked=cellFor(1,2);
+                const stack=stacked>sideBySide;
+                const c=stack?stacked:sideBySide;
+                el.classList.toggle('stacked',stack);
+                document.documentElement.style.setProperty('--cell',c+'px');
+                document.documentElement.style.setProperty('--side',Math.max(9,Math.min(18,Math.round(c*.6)))+'px');
+            }
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('dragstart', e => e.preventDefault());
+            document.addEventListener('selectstart', e => { if(!e.target.closest?.('input')) e.preventDefault(); });
+            document.addEventListener('visibilitychange',updateActivity);
             const SIZE = 10;
             const LETTERS = ['С','А','М','О','Л','Е','Т','К','У','Б'];
 
@@ -332,7 +458,7 @@
                 const ships = []; let id = 1;
                 const list = [];
                 for (let fig of getFigureList()) for (let i = 0; i < fig.count; i++) list.push({ type: fig.type });
-                for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+                list.sort((a,b)=>FIGURES_BASE[b.type].length-FIGURES_BASE[a.type].length);
                 for (let fig of list) {
                     let placed = false;
                     for (let a = 0; a < 3000; a++) {
@@ -352,19 +478,19 @@
             function shuffleMyFleet() {
                 if (battleMode) return;
                 let r = null; for (let t = 0; t < 15 && !r; t++) r = randomPlacement();
-                if (!r) { alert('Не удалось расставить флот.'); return; }
+                if (!r) { notify('Не удалось расставить флот. Попробуй ещё раз.'); return false; }
                 myShips = r.ships; myGridData = r.grid;
                 myMarks = Array(SIZE).fill().map(() => Array(SIZE).fill(''));
                 showEnemyShips = false;
-                renderAll();
+                renderAll(); return true;
             }
 
             function shuffleEnemyFleet() {
                 let r = null; for (let t = 0; t < 15 && !r; t++) r = randomPlacement();
-                if (!r) { alert('Не удалось расставить флот врага.'); return; }
+                if (!r) { notify('Не удалось расставить флот врага. Попробуй ещё раз.'); return false; }
                 enemyShips = r.ships; enemyGridData = r.grid;
                 enemyMarks = Array(SIZE).fill().map(() => Array(SIZE).fill(''));
-                renderAll();
+                renderAll(); return true;
             }
 
             function renderAll() {
@@ -399,7 +525,8 @@
             }
 
             function cellClick(r, c, isEnemy) {
-                if (gameOver) return;
+                if (!activePlay()) return;
+                if (!isEnemy && gameMode === 'bot') return;
                 if (isEnemy) {
                     if (gameMode === 'bot') {
                         if (!battleMode || !myTurn || enemyMarks[r][c] !== '') return;
@@ -414,7 +541,7 @@
                                 gameOver = true; battleMode = false;
                                 showEnemyShips = true;
                                 statusMessage.textContent = '🏆 ПОБЕДА! Ты поразила ШТАБ!';
-                                stopBattle();
+                                finishBotRound(true);
                                 renderAll();
                                 return;
                             }
@@ -425,11 +552,11 @@
                                 gameOver = true; battleMode = false; 
                                 showEnemyShips = true;
                                 statusMessage.textContent = '🏆 ПОБЕДА! Ты уничтожила весь флот!'; 
-                                stopBattle(); 
+                                finishBotRound(true); 
                             }
                         } else {
                             enemyMarks[r][c] = 'miss'; statusMessage.textContent = '💧 Мимо. Ход бота...';
-                            myTurn = false; renderAll(); setTimeout(botTurn, 800); return;
+                            myTurn = false; renderAll(); scheduleBot(800); return;
                         }
                     } else {
                         if (enemyMarks[r][c] === '') enemyMarks[r][c] = 'miss';
@@ -501,10 +628,10 @@
             }
 
             function botTurn() {
-                if (gameOver||gameMode!=='bot') return;
+                if (!activePlay()||gameMode!=='bot'||myTurn) return;
                 if (botDifficulty==='easy') { const a=getAvailableCells(); if(a.length){const[r,c]=a[Math.floor(Math.random()*a.length)];processBotShot(r,c);} return; }
                 const smart=collectSmartTargets();
-                if (smart.length) { processBotShot(smart[0][0],smart[0][1]); }
+                if (smart.length) { const i=botDifficulty==='medium'?Math.floor(Math.random()*smart.length):0;processBotShot(smart[i][0],smart[i][1]); }
                 else { const a=getAvailableCells(); if(a.length){const[r,c]=a[Math.floor(Math.random()*a.length)];processBotShot(r,c);} }
             }
 
@@ -519,7 +646,7 @@
                         showEnemyShips = true;
                         statusMessage.textContent = '💀 Бот поразил твой ШТАБ! Мгновенное поражение...';
                         myTurn = true; gameOver = true; battleMode = false;
-                        stopBattle(); renderAll(); return;
+                        finishBotRound(false); renderAll(); return;
                     }
                     
                     let w=botWoundedShips.find(w=>w.hits.some(([hr,hc])=>myGridData[hr][hc]===sid));
@@ -540,13 +667,13 @@
                         if (myShips.every(s=>!s.alive)) { 
                             showEnemyShips = true;
                             statusMessage.textContent='💀 ПОРАЖЕНИЕ. Бот уничтожил флот...'; 
-                            myTurn=true;gameOver=true;battleMode=false;stopBattle();renderAll();return; 
+                            myTurn=true;gameOver=true;battleMode=false;finishBotRound(false);renderAll();return; 
                         }
                         statusMessage.textContent=`😵 Бот сбил ${getShipName(killed.type)}! Продолжает...`;
-                        renderAll(); setTimeout(botTurn,500); return;
+                        renderAll(); scheduleBot(500); return;
                     }
                     statusMessage.textContent='😡 Бот попал! Продолжает...';
-                    renderAll(); setTimeout(botTurn,500);
+                    renderAll(); scheduleBot(500);
                 } else {
                     myMarks[r][c]='miss'; renderAll();
                     statusMessage.textContent='😌 Бот промахнулся. Твой ход!'; myTurn=true;
@@ -561,70 +688,129 @@
                 renderAll();
             }
 
+            function updateControls() {
+                btnShuffle.hidden = battleMode;
+                btnBattle.hidden = battleMode || gameOver;
+                btnBattle.disabled = !myShips.length || (gameMode === 'bot' && !enemyShips.length);
+                btnContinue.hidden = !gameOver;
+                btnContinue.textContent = '🔁 Новая партия';
+                btnFinish.hidden = !battleMode;
+                $('btnSetup').disabled = battleMode;
+                $('setupSummary').textContent = (gameMode==='bot' ? 'С ботом · '+({easy:'Лёгкий',medium:'Средний',hard:'Сложный'}[botDifficulty]) : 'С другом · 2 устройства')+' · '+(withHQ?'Со штабом':'Без штаба');
+                requestAnimationFrame(fitBoards);
+            }
+            function newRound() {
+                resetBot(); battleMode=false; gameOver=false; myTurn=true; resultRecorded=false;
+                myShips=[]; enemyShips=[];
+                myGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
+                enemyGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
+                resetMarks(); statusMessage.textContent='Нажми «Перемешать», чтобы расставить флот.';
+                updateControls(); updateActivity();
+            }
             function startBattle() {
-                if (!myShips.length) { alert('Нажми «Перемешать»!'); return; }
-                showEnemyShips = false;
-                if (gameMode==='bot') { if(!enemyShips.length)shuffleEnemyFleet(); myTurn=true;gameOver=false;botWoundedShips=[]; statusMessage.textContent='⚔️ БОЙ! Твой ход!'; }
-                else statusMessage.textContent='⚔️ БОЙ! Отмечайте выстрелы.';
-                battleMode=true;gameOver=false;btnShuffle.disabled=true;btnBattle.disabled=true;saveNames();
-                renderAll();
+                if(!myShips.length || (gameMode==='bot'&&!enemyShips.length)) { notify('Нажми «Перемешать»!'); return; }
+                if(gameOver || battleMode) return;
+                resultRecorded=false; showEnemyShips=false; myTurn=true; botWoundedShips=[];
+                statusMessage.textContent=gameMode==='bot'?'⚔️ Бой! Твой ход!':'⚔️ Бой! Отмечайте выстрелы.';
+                battleMode=true; gameOver=false; saveNames(); updateControls(); updateActivity(); renderAll();
+            }
+            function stopBattle() { battleMode=false; resetBot(); updateControls(); updateActivity(); }
+            function finishBotRound(won) {
+                if(resultRecorded) return;
+                resultRecorded=true; gameOver=true; stopBattle();
+                addGameResult(myNameInput.value,oppNameInput.value,won);
+                maybeAd();
             }
 
-            function stopBattle() { battleMode=false;btnShuffle.disabled=false;btnBattle.disabled=false; }
-
-            const SK='samoletkub_stats_V16';
-            function gAS(){const r=localStorage.getItem(SK);return r?JSON.parse(r):{};}
-            function sAS(s){localStorage.setItem(SK,JSON.stringify(s));}
-            function gPK(a,b){return[(a||'Я').trim().toLowerCase(),(b||'Соперник').trim().toLowerCase()].sort().join('_vs_');}
-            function gPS(a,b){const all=gAS();return all[gPK(a,b)]||[];}
+            const SK='samoletkub_stats_V16'; const localFallback = new Map();
+            function readStore(k){try{return localStorage.getItem(k) ?? localFallback.get(k) ?? null;}catch(_){return localFallback.get(k)??null;}}
+            function writeStore(k,v){localFallback.set(k,v);try{localStorage.setItem(k,v);}catch(_){}}
+            function gAS(){try{const r=JSON.parse(readStore(SK)||'{}');return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}catch(_){return {};}}
+            function sAS(s){writeStore(SK,JSON.stringify(s));}
+            function gPK(a,b){return [(a||'Я').trim().toLowerCase(),(b||'Соперник').trim().toLowerCase()].sort().join('_vs_');}
+            function gPS(a,b){const s=gAS()[gPK(a,b)];return Array.isArray(s)?s:[];}
             function sPS(a,b,s){const all=gAS();all[gPK(a,b)]=s;sAS(all);}
-            function addGameResult(my,opp,w,cb){const s=gPS(my,opp);s.push({myName:my||'Я',oppName:opp||'Соперник',winnerIsMe:w,date:new Date().toLocaleString('ru-RU'),mode:gameMode,difficulty:gameMode==='bot'?botDifficulty:null,hq:withHQ});sPS(my,opp,s);displayStats();updateScoreboard();if(cb)cb();}
-            function clearCurrentStats(){const my=myNameInput.value,opp=oppNameInput.value;if(confirm('Сбросить?')){sPS(my,opp,[]);displayStats();updateScoreboard();}}
+            function addGameResult(my,opp,w){const s=gPS(my,opp);s.push({myName:my||'Я',oppName:opp||'Соперник',winnerIsMe:w,date:new Date().toLocaleString('ru-RU'),mode:gameMode,difficulty:gameMode==='bot'?botDifficulty:null,hq:withHQ});sPS(my,opp,s);displayStats();}
+            function clearCurrentStats(){notify('Сбросить счёт этих игроков?',()=>{sPS(myNameInput.value,oppNameInput.value,[]);displayStats();});}
             function updateScoreboard(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){scoreboard.style.display='none';return;}let mw=0,ow=0;s.forEach(x=>{if(x.winnerIsMe)mw++;else ow++;});scoreboard.textContent=`🏆 ${my} ${mw} — ${ow} ${opp}`;scoreboard.style.display='block';}
-            function displayStats(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){statsList.innerHTML='Нет сыгранных партий';statsSummary.textContent='';scoreboard.style.display='none';}else{let h='',mw=0,ow=0;s.forEach((x,i)=>{let e=x.mode==='bot'?'🤖':'👥';if(x.difficulty==='easy')e+='🟢';else if(x.difficulty==='medium')e+='🟡';else if(x.difficulty==='hard')e+='🔴';if(x.hq)e+='🏛️';h+=`<div class="stat-row">Партия ${i+1}: ${x.myName} ${x.winnerIsMe?'1':'0'} - ${x.oppName} ${x.winnerIsMe?'0':'1'} (${x.date}) ${e}</div>`;if(x.winnerIsMe)mw++;else ow++;});statsList.innerHTML=h;statsSummary.textContent=`Общий счёт: ${my} ${mw} — ${ow} ${opp}`;updateScoreboard();}}
-            function saveNames(){localStorage.setItem('sn_my',myNameInput.value);localStorage.setItem('sn_opp',oppNameInput.value);}
-            function loadNames(){const m=localStorage.getItem('sn_my'),o=localStorage.getItem('sn_opp');if(m)myNameInput.value=m;if(o)oppNameInput.value=o;}
-            function onNamesChanged(){saveNames();displayStats();updateScoreboard();}
-            function showWS(cb){winnerSelect.style.display='flex';winnerSelect._callback=cb;}
-            function hideWS(){winnerSelect.style.display='none';}
+            function displayStats(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);statsList.replaceChildren();let mw=0,ow=0;
+                if(!s.length) statsList.textContent='Нет сыгранных партий';
+                s.forEach((x,i)=>{const row=document.createElement('div');row.className='stat-row';row.textContent=`Партия ${i+1}: ${x.myName} ${x.winnerIsMe?'1':'0'} — ${x.oppName} ${x.winnerIsMe?'0':'1'} (${x.date}) ${x.mode==='bot'?'🤖':'👥'}`;statsList.appendChild(row);if(x.winnerIsMe)mw++;else ow++;});
+                statsSummary.textContent=s.length?`Общий счёт: ${my} ${mw} — ${ow} ${opp}`:'';
+                updateScoreboard();requestAnimationFrame(fitBoards);
+            }
+            function saveNames(){writeStore('sn_my',myNameInput.value);if(gameMode==='friend')writeStore('sn_opp',oppNameInput.value);}
+            function loadNames(){const m=readStore('sn_my'),o=readStore('sn_opp');if(m)myNameInput.value=m;if(o)oppNameInput.value=o==='Бот'?'':o;}
+            function onNamesChanged(){saveNames();displayStats();}
+            function showWS(){openPanel('winner');}
+            function hideWS(){closePanel();}
 
             function switchMode(mode) {
-                if(battleMode){alert('Нельзя менять режим во время боя!');return;}
-                gameMode=mode; showEnemyShips = false;
-                if(mode==='friend'){modeFriend.classList.add('active');modeBot.classList.remove('active');oppNameInput.disabled=false;oppNameInput.placeholder='Соперник';difficultySelect.style.display='none';}
-                else {modeBot.classList.add('active');modeFriend.classList.remove('active');oppNameInput.disabled=true;oppNameInput.value='Бот';difficultySelect.style.display='flex';}
-                enemyGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));enemyShips=[];resetMarks();gameOver=false;myTurn=true;
-                statusMessage.textContent='';saveNames();displayStats();updateScoreboard();btnBattle.disabled=true;renderAll();
+                if(battleMode) return;
+                if(mode===gameMode) return;
+                gameMode=mode;
+                modeFriend.classList.toggle('active',mode==='friend');modeBot.classList.toggle('active',mode==='bot');
+                oppNameInput.disabled=mode==='bot';
+                oppNameInput.value=mode==='bot'?'Бот':(readStore('sn_opp')||'');
+                difficultySelect.style.display=mode==='bot'?'flex':'none';
+                newRound();displayStats();
             }
-
-            function setDifficulty(d){botDifficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));document.querySelector(`.diff-btn.${d}`).classList.add('active');}
-
-            function setHQ(val) {
-                if(battleMode){alert('Нельзя менять во время боя!');return;}
-                withHQ = val;
-                document.querySelectorAll('.hq-btn').forEach(b => b.classList.remove('active'));
-                document.querySelector(`.hq-btn[data-hq="${val?'on':'off'}"]`).classList.add('active');
-                enemyShips = []; myShips = [];
-                enemyGridData = Array(SIZE).fill().map(() => Array(SIZE).fill(0));
-                myGridData = Array(SIZE).fill().map(() => Array(SIZE).fill(0));
-                resetMarks();
+            function setDifficulty(d){if(battleMode)return;botDifficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b.dataset.diff===d));updateControls();}
+            function setHQ(val) {if(battleMode||withHQ===val)return;withHQ=val;document.querySelectorAll('.hq-btn').forEach(b=>b.classList.toggle('active',(b.dataset.hq==='on')===val));newRound();}
+            function shuffle() {
+                if(battleMode)return;
+                newRound();
+                const ok=shuffleMyFleet()&&(gameMode!=='bot'||shuffleEnemyFleet());
+                if(ok) statusMessage.textContent='Флот готов. Нажми «В бой»!';
+                updateControls();renderAll();
             }
-
+            function finishFriend(won){if(!battleMode||resultRecorded)return;resultRecorded=true;gameOver=true;stopBattle();hideWS();addGameResult(myNameInput.value,oppNameInput.value,won);statusMessage.textContent=won?'🏆 Победа!':'Партия завершена. Победил соперник.';maybeAd();}
             myNameInput.addEventListener('input',onNamesChanged);oppNameInput.addEventListener('input',onNamesChanged);
             modeFriend.addEventListener('click',()=>switchMode('friend'));modeBot.addEventListener('click',()=>switchMode('bot'));
             document.querySelectorAll('.diff-btn').forEach(b=>b.addEventListener('click',()=>setDifficulty(b.dataset.diff)));
             document.querySelectorAll('.hq-btn').forEach(b=>b.addEventListener('click',()=>setHQ(b.dataset.hq==='on')));
-            document.getElementById('btnShuffle').addEventListener('click',()=>{shuffleMyFleet();if(gameMode==='bot')shuffleEnemyFleet();saveNames();btnBattle.disabled=false;statusMessage.textContent=gameMode==='bot'?'Флот готов. Жми «В БОЙ»':'';});
-            document.getElementById('btnBattle').addEventListener('click',startBattle);
-            btnContinue.addEventListener('click',()=>{if(!myShips.length){alert('Нажми «Перемешать»!');return;}saveNames();showWS(()=>{resetMarks();stopBattle();gameOver=false;myTurn=true;statusMessage.textContent='';});});
-            btnFinish.addEventListener('click',()=>{if(!myShips.length){alert('Нажми «Перемешать»!');return;}saveNames();showWS(()=>{stopBattle();gameOver=false;myTurn=true;statusMessage.textContent='';});});
-            document.getElementById('btnWinMe').addEventListener('click',()=>{const cb=winnerSelect._callback;addGameResult(myNameInput.value,oppNameInput.value,true,cb);hideWS();});
-            document.getElementById('btnWinOpp').addEventListener('click',()=>{const cb=winnerSelect._callback;addGameResult(myNameInput.value,oppNameInput.value,false,cb);hideWS();});
-            document.getElementById('btnCancelFinish').addEventListener('click',hideWS);
-            document.getElementById('btnClearStats').addEventListener('click',clearCurrentStats);
-
-            loadNames();displayStats();updateScoreboard();btnBattle.disabled=true;oppNameInput.disabled=false;difficultySelect.style.display='none';
+            btnShuffle.addEventListener('click',shuffle);
+            btnBattle.addEventListener('click',startBattle);
+            btnContinue.addEventListener('click',()=>{newRound();shuffle();});
+            btnFinish.addEventListener('click',()=>{if(gameMode==='friend')showWS();else notify('Завершить текущую партию? Она не будет записана в счёт.',newRound);});
+            $('btnWinMe').addEventListener('click',()=>finishFriend(true));
+            $('btnWinOpp').addEventListener('click',()=>finishFriend(false));
+            $('btnCancelFinish').addEventListener('click',hideWS);
+            $('btnClearStats').addEventListener('click',clearCurrentStats);
+            $('btnSetup').addEventListener('click',()=>{if(!battleMode)openPanel('setup');});
+            $('btnHelp').addEventListener('click',()=>openPanel('help'));
+            $('btnStats').addEventListener('click',()=>{displayStats();openPanel('stats');});
+            $('panelClose').addEventListener('click',closePanel);
+            $('messageOkay').addEventListener('click',()=>dismissMessage(true));
+            $('messageCancel').addEventListener('click',()=>dismissMessage(false));
+            document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentPanel){if(currentPanel==='message')dismissMessage(false);else closePanel();}});
+            loadNames();newRound();displayStats();
+            new ResizeObserver(fitBoards).observe(document.querySelector('.game-container'));
+            window.addEventListener('resize',fitBoards);
+            // The archive uses the mandatory platform SDK, while GitHub Pages remains playable standalone.
+            const initSDK = async () => {
+                if(!window.YaGames && !location.hostname.endsWith('github.io') && !['localhost','127.0.0.1',''].includes(location.hostname)) {
+                    await new Promise(resolve=>{const script=document.createElement('script');script.src='/sdk.js';script.onload=script.onerror=resolve;document.head.appendChild(script);setTimeout(resolve,7000);});
+                }
+                if(window.YaGames) {
+                    try {
+                        ysdk=await Promise.race([YaGames.init(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('SDK timeout')),9000))]);
+                        const lang=ysdk.environment.i18n.lang;
+                        const dictionaries={ru:{title:'Самолёткуб'}};
+                        const strings=dictionaries[lang]||dictionaries.ru;
+                        document.documentElement.lang=dictionaries[lang]?lang:'ru';
+                        document.title=strings.title;document.querySelector('h1').textContent=strings.title;
+                        ysdk.on?.('game_api_pause',()=>{platformPaused=true;updateActivity();});
+                        ysdk.on?.('game_api_resume',()=>{platformPaused=false;updateActivity();});
+                    } catch(_) { ysdk=null; }
+                }
+                $('loading').hidden=true;
+                fitBoards();
+                requestAnimationFrame(()=>safe(()=>ysdk?.features?.LoadingAPI?.ready()));
+            };
+            await initSDK();
         })();
     </script>
 </body>
 </html>
+
