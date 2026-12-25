@@ -29,6 +29,7 @@
             border-radius: 6px; cursor: pointer; font-family: 'Courier New', monospace;
             background: #243342; color: #ecf0f1; transition: 0.2s;
         }
+        .friend-hint{font:12px/1.25 system-ui,sans-serif;color:#b9cddd;text-align:center;}
         .mode-btn.active { background: #e67e22; border-color: #e67e22; color: white; }
         .hq-select { display: flex; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; justify-content: center; }
         .hq-btn {
@@ -207,9 +208,12 @@
         .stacked .topbar .scoreboard { display:none!important; }
         .stacked .controls button { padding:6px;font-size:10px; }
         .stacked .top-actions button { padding:5px;font-size:10px; }
+        #btnMusic.music-off { opacity:.58; text-decoration:line-through; }
+        @media(max-width:425px){.stacked .topbar h1{font-size:11px}.stacked .top-actions{gap:2px}.stacked .top-actions button{padding:4px;min-width:25px}}
     </style>
 </head>
 <body>
+    <audio id="gameMusic" preload="none" loop></audio>
     <main id="app">
       <header class="topbar">
         <h1>✈️ САМОЛЕТКУБ</h1>
@@ -218,6 +222,7 @@
           <button id="btnSettings" title="Режим и настройки">⚙ Настройки</button>
           <button id="btnStats" aria-label="Статистика" title="Статистика">📊</button>
           <button id="btnSound" aria-label="Выключить звук" title="Выключить звук" aria-pressed="true">🔊</button>
+          <button id="btnMusic" aria-label="Выключить музыку" title="Выключить музыку" aria-pressed="true">🎵</button>
           <button id="btnRotate" aria-label="Повернуть экран игры" title="Повернуть экран игры">↻</button>
         </div>
       </header>
@@ -266,6 +271,7 @@
         <button class="mode-btn" id="modeBot">🤖 С ботом</button>
     </div>
 
+    <p id="friendHint" class="friend-hint">Онлайн-комнаты пока не подключены. В ручном режиме игроки сами отмечают ходы друг друга.</p>
     <div class="hq-select">
         <button class="hq-btn active" data-hq="on">🏛️ Со штабом</button>
         <button class="hq-btn" data-hq="off">🚫 Без штаба</button>
@@ -282,7 +288,7 @@
         <input type="text" id="oppName" placeholder="Соперник" maxlength="12">
     </div>
           <div class="panel-actions">
-            <button id="btnSettingsDone" class="primary">К игре</button>
+            <button id="btnSettingsDone" class="primary">Играть вручную</button>
             <button id="btnSettingsRotate" class="secondary">↻ Повернуть экран</button>
           </div>
           <p style="font-size:10px;text-align:center;color:#9db1c5">© 2026 · Сахаяна Скрябина</p>
@@ -318,6 +324,7 @@
       </section>
     </main>
 
+    <script src="game-music.js"></script>
     <script>
 
         (function() {
@@ -367,7 +374,7 @@
             const btnHQHit = document.getElementById('btnHQHit');
             let botTimer = null, resultRecorded = false, lastEnemyHit = null;
             // Short original sound effects, synthesized locally. No downloads or
-            // background music. Audio is unlocked by the first user gesture.
+            // external sound effects. Audio is unlocked by the first user gesture.
             const soundBtn = document.getElementById('btnSound');
             const SOUND_KEY = 'samoletkub_sound_enabled';
             let soundEnabled = true, audioCtx = null, soundMaster = null, soundNoise = null;
@@ -459,7 +466,7 @@
             document.addEventListener('click',event=>{
                 unlockSound();
                 const btn=event.target?.closest?.('button');
-                if(btn&&!btn.disabled&&btn!==soundBtn&&!['btnBattle','btnShuffle','btnHQHit'].includes(btn.id))playSound('click');
+                if(btn&&!btn.disabled&&btn!==soundBtn&&btn.id!=='btnMusic'&&!['btnBattle','btnShuffle','btnHQHit'].includes(btn.id))playSound('click');
             },true);
             soundBtn.addEventListener('click',()=>{
                 soundEnabled=!soundEnabled;
@@ -468,6 +475,34 @@
                 if(soundEnabled){unlockSound();if(soundMaster)soundMaster.gain.setTargetAtTime(.32,audioCtx.currentTime,.018);playSound('click');}
                 else if(soundMaster)soundMaster.gain.setTargetAtTime(0,audioCtx.currentTime,.018);
             });
+            // Independent, quiet original music; source level is reduced for iOS.
+            const musicBtn=document.getElementById('btnMusic'),musicAudio=document.getElementById('gameMusic');
+            const MUSIC_KEY='samoletkub_music_enabled';
+            if(window.SAMOLETKUB_MUSIC) musicAudio.src=window.SAMOLETKUB_MUSIC;
+            let musicEnabled=true;
+            try{musicEnabled=localStorage.getItem(MUSIC_KEY)!=='off';}catch(_){}
+            function refreshMusicButton(){
+                musicBtn.textContent=musicEnabled?'🎵':'♫̸';
+                const label=musicEnabled?'Выключить музыку':'Включить музыку';
+                musicBtn.title=label;musicBtn.setAttribute('aria-label',label);
+                musicBtn.setAttribute('aria-pressed',String(musicEnabled));
+                musicBtn.classList.toggle('music-off',!musicEnabled);
+            }
+            function syncMusic(){
+                try {
+                    if(musicEnabled&&battleMode&&!gameOver&&!document.hidden){
+                        if(musicAudio.paused){const p=musicAudio.play();p?.catch?.(()=>{});}
+                    }else musicAudio.pause();
+                }catch(_){}
+            }
+            refreshMusicButton();
+            musicBtn.addEventListener('click',()=>{
+                musicEnabled=!musicEnabled;
+                try{localStorage.setItem(MUSIC_KEY,musicEnabled?'on':'off');}catch(_){}
+                refreshMusicButton();syncMusic();
+            });
+            document.addEventListener('visibilitychange',syncMusic);
+            document.addEventListener('click',()=>{if(battleMode)syncMusic();},true);
             // A series belongs only to the current game session; the score and
             // previous winner survive "play again", not "end game".
             let series = null;
@@ -553,6 +588,7 @@
                 btnHQHit.hidden=!(battleMode&&gameMode==='friend'&&withHQ&&lastEnemyHit);
                 document.getElementById('btnSettings').disabled=battleMode||!!series;
                 document.getElementById('btnStats').disabled=battleMode||!!series;
+                syncMusic();
             }
             function showResult(won, reason) {
                 const card=document.getElementById('resultCard');
@@ -977,6 +1013,8 @@
             function switchMode(mode) {
                 if(battleMode||series){alert('Сначала завершите игровую серию.');return;}
                 clearBot();gameMode=mode; showEnemyShips = false;resultRecorded=false;lastEnemyHit=null;
+                document.getElementById('friendHint').hidden=mode!=='friend';
+                document.getElementById('btnSettingsDone').textContent=mode==='friend'?'Играть вручную':'К игре';
                 if(mode==='friend'){modeFriend.classList.add('active');modeBot.classList.remove('active');oppNameInput.disabled=false;if(oppNameInput.value==='Бот')oppNameInput.value='';oppNameInput.placeholder='Соперник';difficultySelect.style.display='none';}
                 else {modeBot.classList.add('active');modeFriend.classList.remove('active');oppNameInput.disabled=true;oppNameInput.value='Бот';difficultySelect.style.display='flex';}
                 enemyGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));enemyShips=[];resetMarks();gameOver=false;myTurn=true;
@@ -1012,7 +1050,7 @@
             document.getElementById('btnClearStats').addEventListener('click',clearCurrentStats);
 
             loadNames();if(oppNameInput.value==='Бот')oppNameInput.value='';
-            displayStats();updateScoreboard();oppNameInput.disabled=false;difficultySelect.style.display='none';
+            switchMode('bot');
             statusMessage.textContent='Расставьте флот.';syncControls();syncViewport();
         })();
     </script>
