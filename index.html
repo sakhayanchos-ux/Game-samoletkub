@@ -324,7 +324,7 @@
       </section>
     </main>
 
-    <script src="game-music.js"></script>
+    <script src="game-music.js?v=2"></script>
     <script>
 
         (function() {
@@ -378,6 +378,40 @@
             const soundBtn = document.getElementById('btnSound');
             const SOUND_KEY = 'samoletkub_sound_enabled';
             let soundEnabled = true, audioCtx = null, soundMaster = null, soundNoise = null;
+            const resultAudioBuffers={};
+            let resultAudioSource=null;
+            function prepareResultAudio(){
+                const data=window.SAMOLETKUB_RESULTS;
+                if(!data||!audioCtx?.decodeAudioData)return;
+                for(const kind of ['win','loss']){
+                    try{
+                        const binary=atob(data[kind].split(',')[1]);
+                        const bytes=new Uint8Array(binary.length);
+                        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+                        audioCtx.decodeAudioData(bytes.buffer,buffer=>{resultAudioBuffers[kind]=buffer;},()=>{});
+                    }catch(_){}
+                }
+            }
+            function stopResultAudio(){
+                if(!resultAudioSource)return;
+                try{resultAudioSource.stop();}catch(_){}
+                resultAudioSource=null;
+            }
+            function playResultAudio(kind){
+                const buffer=resultAudioBuffers[kind];
+                if(!buffer||!soundMaster)return false;
+                try{
+                    stopResultAudio();
+                    const source=audioCtx.createBufferSource();
+                    source.buffer=buffer;
+                    // Keep the recorded fanfare and defeat cue under the same sound switch.
+                    source.connect(soundMaster);
+                    resultAudioSource=source;
+                    source.onended=()=>{source.disconnect();if(resultAudioSource===source)resultAudioSource=null;};
+                    source.start(audioCtx.currentTime+.02);
+                    return true;
+                }catch(_){return false;}
+            }
             try { soundEnabled=localStorage.getItem(SOUND_KEY)!=='off'; } catch(_) {}
             function refreshSoundButton(){
                 soundBtn.textContent=soundEnabled?'🔊':'🔇';
@@ -399,6 +433,7 @@
                         soundNoise=audioCtx.createBuffer(1,count,audioCtx.sampleRate);
                         const d=soundNoise.getChannelData(0);
                         for(let i=0;i<count;i++)d[i]=Math.random()*2-1;
+                        prepareResultAudio();
                     }
                     if(audioCtx.state==='suspended'||audioCtx.state==='interrupted'){
                         const p=audioCtx.resume();if(p?.catch)p.catch(()=>{});
@@ -429,6 +464,7 @@
             function playSound(kind){
                 if(!soundEnabled||!audioCtx||!soundMaster||document.hidden)return;
                 try{
+                    if((kind==='win'||kind==='loss')&&playResultAudio(kind))return;
                     const t=audioCtx.currentTime+.025;
                     if(kind==='click'){
                         sweep(t,.055,770,410,.12,'triangle');
@@ -473,7 +509,7 @@
                 try{localStorage.setItem(SOUND_KEY,soundEnabled?'on':'off');}catch(_){}
                 refreshSoundButton();
                 if(soundEnabled){unlockSound();if(soundMaster)soundMaster.gain.setTargetAtTime(.32,audioCtx.currentTime,.018);playSound('click');}
-                else if(soundMaster)soundMaster.gain.setTargetAtTime(0,audioCtx.currentTime,.018);
+                else {stopResultAudio();if(soundMaster)soundMaster.gain.setTargetAtTime(0,audioCtx.currentTime,.018);}
             });
             // Independent, quiet original music; source level is reduced for iOS.
             const musicBtn=document.getElementById('btnMusic'),musicAudio=document.getElementById('gameMusic');
@@ -501,7 +537,7 @@
                 try{localStorage.setItem(MUSIC_KEY,musicEnabled?'on':'off');}catch(_){}
                 refreshMusicButton();syncMusic();
             });
-            document.addEventListener('visibilitychange',syncMusic);
+            document.addEventListener('visibilitychange',()=>{syncMusic();if(document.hidden)stopResultAudio();});
             document.addEventListener('click',()=>{if(battleMode)syncMusic();},true);
             // A series belongs only to the current game session; the score and
             // previous winner survive "play again", not "end game".
@@ -637,7 +673,7 @@
                 renderAll();syncControls();showResult(won,reason);playSound(won?'win':'loss');
             }
             function newRound() {
-                clearBot();resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();
+                stopResultAudio();clearBot();resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();
                 gameOver=false;battleMode=false;myTurn=true;resultRecorded=false;lastEnemyHit=null;
                 myShips=[];enemyShips=[];resetMarks();shuffleMyFleet();
                 if(gameMode==='bot')shuffleEnemyFleet();
@@ -668,7 +704,7 @@
             }
             function newGame(){
                 if(battleMode)return;
-                clearBot();series=null;resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();
+                stopResultAudio();clearBot();series=null;resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();
                 gameOver=false;battleMode=false;myTurn=true;resultRecorded=false;lastEnemyHit=null;
                 myShips=[];enemyShips=[];
                 myGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
