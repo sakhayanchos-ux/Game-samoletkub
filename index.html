@@ -182,7 +182,10 @@
         .primary { background:#f0bd48;color:#172534; }
         .secondary { background:#344d64;color:#edf4fb; }
         .panel-actions button { font-family:system-ui,sans-serif;font-size:12px;letter-spacing:0;padding:9px 13px;text-transform:none; }
-        #rotateNote { color:#afc4d6;font-size:11px;text-align:center;line-height:1.2; }
+        .btn-end-series,.danger { background:#842f3b;color:white; }
+        #seriesScore { color:#f9df8c;font-size:clamp(18px,4vw,27px);font-weight:800;line-height:1.1; }
+        #seriesScoreCaption { color:#b6c6d5;font-size:11px;line-height:1.1; }
+        .series-summary { font-size:12px;color:#f5cd67;margin:4px 0; }
         .result-overlay { z-index:40;isolation:isolate; }
         .result-card { z-index:2;position:relative;text-align:center;overflow:visible;max-width:390px;gap:9px;animation:result-in .45s cubic-bezier(.16,1,.3,1) both; }
         .result-card.win { border:2px solid #f7ce63;box-shadow:0 0 55px #eac05250; }
@@ -248,7 +251,8 @@
         <div class="controls">
           <button class="btn-shuffle" id="btnShuffle">🔀 Расставить</button>
           <button class="btn-battle" id="btnBattle">⚔️ В бой</button>
-          <button class="btn-continue" id="btnContinue" hidden>↻ Новая партия</button>
+          <button class="btn-continue" id="btnContinue" hidden>▶ Играть дальше</button>
+          <button class="btn-end-series" id="btnEndSeries" hidden>🏁 Завершить игру</button>
           <button class="btn-hq-hit" id="btnHQHit" hidden>🎯 Штаб поражён</button>
           <button class="btn-finish" id="btnFinish" hidden>Сдаться</button>
         </div>
@@ -276,7 +280,6 @@
         <input type="text" id="myName" placeholder="Моё имя" maxlength="12">
         <input type="text" id="oppName" placeholder="Соперник" maxlength="12">
     </div>
-          <div id="rotateNote">Для удобства игра открывается в альбомном виде. Кнопка ↻ переключает вид.</div>
           <div class="panel-actions">
             <button id="btnSettingsDone" class="primary">К игре</button>
             <button id="btnSettingsRotate" class="secondary">↻ Повернуть экран</button>
@@ -300,11 +303,14 @@
         <div id="resultEffects" class="result-effects" aria-hidden="true"></div>
         <div id="resultCard" class="panel result-card">
           <div id="resultIcon" class="result-icon" aria-hidden="true"></div>
-          <h2 id="resultTitle" class="result-title">Игра завершена</h2>
+          <h2 id="resultTitle" class="result-title">Партия завершена</h2>
           <p id="resultMessage"></p>
           <div id="resultExplanation"></div>
+          <div id="seriesScore"></div>
+          <div id="seriesScoreCaption">Счёт серии</div>
           <div class="panel-actions">
-            <button id="btnResultNew" class="primary">↻ Новая партия</button>
+            <button id="btnResultNew" class="primary">▶ Играть дальше</button>
+            <button id="btnResultEnd" class="danger">🏁 Завершить игру</button>
             <button id="btnResultView" class="secondary">Посмотреть поля</button>
           </div>
         </div>
@@ -359,6 +365,18 @@
             const resultPanel = document.getElementById('resultPanel');
             const btnHQHit = document.getElementById('btnHQHit');
             let botTimer = null, resultRecorded = false, lastEnemyHit = null;
+            // A series belongs only to the current game session; the score and
+            // previous winner survive "play again", not "end game".
+            let series = null;
+            function beginSeries(){
+                series={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),wins:0,losses:0,rounds:0,lastWinnerMe:null};
+            }
+            function seriesFirstMe(){return !series||series.rounds===0?true:series.lastWinnerMe;}
+            function seriesScoreText(s){return (s?.wins||0)+' : '+(s?.losses||0);}
+            function nextRoundStatus(){
+                if(!series||!series.rounds)return 'Флот готов. Нажмите «В бой».';
+                return 'Флот готов. Первым '+(series.lastWinnerMe?'ходите вы.':gameMode==='bot'?'ходит бот.':'ходит соперник.');
+            }
             let preferLandscape = true;
             const touchPhone = () => matchMedia('(pointer:coarse)').matches && Math.min(innerWidth,innerHeight) < 650;
             function fitBoards() {
@@ -411,7 +429,9 @@
             document.getElementById('btnStats').addEventListener('click',()=>{if(!battleMode)statsPanel.hidden=false;});
             document.getElementById('btnStatsClose').addEventListener('click',()=>{statsPanel.hidden=true;});
             document.getElementById('btnResultView').addEventListener('click',()=>{resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();});
-            document.getElementById('btnResultNew').addEventListener('click',newRound);
+            document.getElementById('btnResultNew').addEventListener('click',()=>series?newRound():newGame());
+            document.getElementById('btnResultEnd').addEventListener('click',endSeries);
+            document.getElementById('btnEndSeries').addEventListener('click',endSeries);
             function scheduleBot(ms) {
                 clearTimeout(botTimer);
                 botTimer=setTimeout(()=>{botTimer=null;botTurn();},ms);
@@ -424,16 +444,23 @@
                 btnShuffle.disabled=battleMode;
                 btnBattle.disabled=!ready;
                 btnContinue.hidden=!gameOver;
+                btnContinue.textContent=series?'▶ Играть дальше':'＋ Новая игра';
+                document.getElementById('btnEndSeries').hidden=!(gameOver&&series);
                 btnFinish.hidden=!battleMode;
                 btnHQHit.hidden=!(battleMode&&gameMode==='friend'&&withHQ&&lastEnemyHit);
-                document.getElementById('btnSettings').disabled=battleMode;
-                document.getElementById('btnStats').disabled=battleMode;
+                document.getElementById('btnSettings').disabled=battleMode||!!series;
+                document.getElementById('btnStats').disabled=battleMode||!!series;
             }
             function showResult(won, reason) {
                 const card=document.getElementById('resultCard');
                 card.classList.toggle('win',won);card.classList.toggle('loss',!won);
                 document.getElementById('resultIcon').textContent=won?'🏆':'🛡️';
-                document.getElementById('resultTitle').textContent='Игра завершена';
+                document.getElementById('resultTitle').textContent='Партия завершена';
+                document.getElementById('seriesScore').textContent=seriesScoreText(series);
+                document.getElementById('seriesScoreCaption').textContent='Счёт серии';
+                document.getElementById('btnResultNew').textContent='▶ Играть дальше';
+                document.getElementById('btnResultEnd').hidden=false;
+                document.getElementById('btnResultView').textContent='Посмотреть поля';
                 document.getElementById('resultMessage').textContent=won?'Вы выиграли!':(gameMode==='bot'?'Бот выиграл.':'Соперник выиграл.');
                 document.getElementById('resultExplanation').textContent=reason;
                 const effects=document.getElementById('resultEffects');effects.replaceChildren();
@@ -464,6 +491,9 @@
                 clearBot();showEnemyShips=gameMode==='bot';
                 statusMessage.textContent=won?'🏆 Вы выиграли!':(gameMode==='bot'?'Бот выиграл.':'Соперник выиграл.');
                 saveNames();
+                if(!series)beginSeries();
+                series.rounds++;series.lastWinnerMe=won;
+                if(won)series.wins++;else series.losses++;
                 addGameResult(myNameInput.value,oppNameInput.value,won);
                 renderAll();syncControls();showResult(won,reason);
             }
@@ -472,8 +502,40 @@
                 gameOver=false;battleMode=false;myTurn=true;resultRecorded=false;lastEnemyHit=null;
                 myShips=[];enemyShips=[];resetMarks();shuffleMyFleet();
                 if(gameMode==='bot')shuffleEnemyFleet();
-                statusMessage.textContent=myShips.length?'Флот готов. Нажмите «В бой».':'Расставьте флот.';
-                syncControls();renderAll();
+                statusMessage.textContent=myShips.length?nextRoundStatus():'Расставьте флот.';
+                syncControls();renderAll();updateScoreboard();
+            }
+            function endSeries(){
+                if(!series||battleMode||!gameOver)return;
+                const completed=series;
+                const a=gPS(myNameInput.value,oppNameInput.value);
+                const last=a.findLast? a.findLast(x=>x.seriesId===completed.id) : [...a].reverse().find(x=>x.seriesId===completed.id);
+                if(last){last.seriesComplete=true;sPS(myNameInput.value,oppNameInput.value,a);}
+                series=null;
+                const card=document.getElementById('resultCard');
+                card.classList.remove('win','loss');
+                document.getElementById('resultIcon').textContent='🏁';
+                document.getElementById('resultTitle').textContent='Игра завершена';
+                document.getElementById('resultMessage').textContent=completed.wins>completed.losses?'Вы выиграли серию!':completed.wins<completed.losses?(gameMode==='bot'?'Бот выиграл серию.':'Соперник выиграл серию.'):'Ничья в серии';
+                document.getElementById('resultExplanation').textContent='Сыграно партий: '+completed.rounds;
+                document.getElementById('seriesScore').textContent=seriesScoreText(completed);
+                document.getElementById('seriesScoreCaption').textContent='Итоговый счёт';
+                document.getElementById('btnResultNew').textContent='＋ Новая игра';
+                document.getElementById('btnResultEnd').hidden=true;
+                document.getElementById('btnResultView').textContent='Закрыть';
+                document.getElementById('resultEffects').replaceChildren();
+                statusMessage.textContent='Серия завершена. Итог: '+seriesScoreText(completed);
+                resultPanel.hidden=false;syncControls();displayStats();updateScoreboard();
+            }
+            function newGame(){
+                if(battleMode)return;
+                clearBot();series=null;resultPanel.hidden=true;document.getElementById('resultEffects').replaceChildren();
+                gameOver=false;battleMode=false;myTurn=true;resultRecorded=false;lastEnemyHit=null;
+                myShips=[];enemyShips=[];
+                myGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
+                enemyGridData=Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
+                resetMarks();syncControls();renderAll();updateScoreboard();
+                statusMessage.textContent='Расставьте флот.';settingsPanel.hidden=false;
             }
             const scoreboard = document.getElementById('scoreboard');
             const statsList = document.getElementById('statsList');
@@ -778,9 +840,16 @@
                 if(gameMode==='bot'&&!enemyShips.length){shuffleEnemyFleet();if(!enemyShips.length)return;}
                 clearBot();resetMarks();
                 myShips.forEach(s=>s.alive=true);enemyShips.forEach(s=>s.alive=true);
-                myTurn=true;gameOver=false;resultRecorded=false;lastEnemyHit=null;battleMode=true;
-                statusMessage.textContent=gameMode==='bot'?'⚔️ Ваш ход!':'⚔️ Отмечайте выстрелы на полях.';
-                saveNames();syncControls();renderAll();tryNativeLandscape();
+                if(!series)beginSeries();
+                const replay=series.rounds>0;
+                myTurn=seriesFirstMe();gameOver=false;resultRecorded=false;lastEnemyHit=null;battleMode=true;
+                if(gameMode==='bot'){
+                    statusMessage.textContent=myTurn?(replay?'🏆 Вы выиграли прошлую партию. Ваш ход!':'⚔️ Ваш ход!'):'🏆 Бот выиграл прошлую партию. Его ход…';
+                }else{
+                    statusMessage.textContent=replay?(myTurn?'🏆 Вы выиграли прошлую партию. Ваш ход!':'🏆 Соперник выиграл прошлую партию. Его ход!'):'⚔️ Первым ходит тот, кто раньше готов.';
+                }
+                saveNames();syncControls();renderAll();updateScoreboard();tryNativeLandscape();
+                if(gameMode==='bot'&&!myTurn)scheduleBot(1300);
             }
 
             const SK='samoletkub_stats_V16';
@@ -789,17 +858,21 @@
             function gPK(a,b){return[(a||'Я').trim().toLowerCase(),(b||'Соперник').trim().toLowerCase()].sort().join('_vs_');}
             function gPS(a,b){const all=gAS();return all[gPK(a,b)]||[];}
             function sPS(a,b,s){const all=gAS();all[gPK(a,b)]=s;sAS(all);}
-            function addGameResult(my,opp,w,cb){const s=gPS(my,opp);s.push({myName:my||'Я',oppName:opp||'Соперник',winnerIsMe:w,date:new Date().toLocaleString('ru-RU'),mode:gameMode,difficulty:gameMode==='bot'?botDifficulty:null,hq:withHQ});sPS(my,opp,s);displayStats();updateScoreboard();if(cb)cb();}
+            function addGameResult(my,opp,w,cb){const s=gPS(my,opp);s.push({myName:my||'Я',oppName:opp||'Соперник',winnerIsMe:w,date:new Date().toLocaleString('ru-RU'),mode:gameMode,difficulty:gameMode==='bot'?botDifficulty:null,hq:withHQ,seriesId:series?.id,seriesRound:series?.rounds,seriesWins:series?.wins,seriesLosses:series?.losses});sPS(my,opp,s);displayStats();updateScoreboard();if(cb)cb();}
             function clearCurrentStats(){const my=myNameInput.value,opp=oppNameInput.value;if(confirm('Сбросить?')){sPS(my,opp,[]);displayStats();updateScoreboard();}}
-            function updateScoreboard(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){scoreboard.style.display='none';return;}let mw=0,ow=0;s.forEach(x=>{if(x.winnerIsMe)mw++;else ow++;});scoreboard.textContent=`🏆 ${my} ${mw} — ${ow} ${opp}`;scoreboard.style.display='block';}
-            function displayStats(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){statsList.innerHTML='Нет сыгранных партий';statsSummary.textContent='';scoreboard.style.display='none';}else{let h='',mw=0,ow=0;s.forEach((x,i)=>{let e=x.mode==='bot'?'🤖':'👥';if(x.difficulty==='easy')e+='🟢';else if(x.difficulty==='medium')e+='🟡';else if(x.difficulty==='hard')e+='🔴';if(x.hq)e+='🏛️';h+=`<div class="stat-row">Партия ${i+1}: ${escapeHTML(x.myName)} ${x.winnerIsMe?'1':'0'} - ${escapeHTML(x.oppName)} ${x.winnerIsMe?'0':'1'} (${escapeHTML(x.date)}) ${e}</div>`;if(x.winnerIsMe)mw++;else ow++;});statsList.innerHTML=h;statsSummary.textContent=`Общий счёт: ${my} ${mw} — ${ow} ${opp}`;updateScoreboard();}}
+            function updateScoreboard(){
+                if(!series){scoreboard.style.display='none';return;}
+                scoreboard.textContent='🏆 Серия '+seriesScoreText(series);
+                scoreboard.style.display='block';
+            }
+            function displayStats(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){statsList.innerHTML='Нет сыгранных партий';statsSummary.textContent='';scoreboard.style.display='none';}else{let h='',mw=0,ow=0;s.forEach((x,i)=>{let e=x.mode==='bot'?'🤖':'👥';if(x.difficulty==='easy')e+='🟢';else if(x.difficulty==='medium')e+='🟡';else if(x.difficulty==='hard')e+='🔴';if(x.hq)e+='🏛️';h+=`<div class="stat-row">Партия ${i+1}: ${escapeHTML(x.myName)} ${x.winnerIsMe?'1':'0'} - ${escapeHTML(x.oppName)} ${x.winnerIsMe?'0':'1'} (${escapeHTML(x.date)}) ${e}</div>`;if(x.seriesComplete)h+=`<div class="series-summary">Итог серии: ${Number(x.seriesWins)||0} : ${Number(x.seriesLosses)||0}</div>`;if(x.winnerIsMe)mw++;else ow++;});statsList.innerHTML=h;statsSummary.textContent=`Общий счёт: ${my} ${mw} — ${ow} ${opp}`;updateScoreboard();}}
             function saveNames(){try{localStorage.setItem('sn_my',myNameInput.value);localStorage.setItem('sn_opp',oppNameInput.value);}catch(_){}}
             function loadNames(){try{const m=localStorage.getItem('sn_my'),o=localStorage.getItem('sn_opp');if(m)myNameInput.value=m;if(o)oppNameInput.value=o;}catch(_){}}
             function onNamesChanged(){saveNames();displayStats();updateScoreboard();}
             function escapeHTML(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 
             function switchMode(mode) {
-                if(battleMode){alert('Нельзя менять режим во время боя!');return;}
+                if(battleMode||series){alert('Сначала завершите игровую серию.');return;}
                 clearBot();gameMode=mode; showEnemyShips = false;resultRecorded=false;lastEnemyHit=null;
                 if(mode==='friend'){modeFriend.classList.add('active');modeBot.classList.remove('active');oppNameInput.disabled=false;if(oppNameInput.value==='Бот')oppNameInput.value='';oppNameInput.placeholder='Соперник';difficultySelect.style.display='none';}
                 else {modeBot.classList.add('active');modeFriend.classList.remove('active');oppNameInput.disabled=true;oppNameInput.value='Бот';difficultySelect.style.display='flex';}
@@ -810,7 +883,7 @@
             function setDifficulty(d){botDifficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));document.querySelector(`.diff-btn.${d}`).classList.add('active');}
 
             function setHQ(val) {
-                if(battleMode){alert('Нельзя менять во время боя!');return;}
+                if(battleMode||series){alert('Сначала завершите игровую серию.');return;}
                 clearBot();gameOver=false;resultRecorded=false;lastEnemyHit=null;withHQ = val;
                 document.querySelectorAll('.hq-btn').forEach(b => b.classList.remove('active'));
                 document.querySelector(`.hq-btn[data-hq="${val?'on':'off'}"]`).classList.add('active');
@@ -827,10 +900,10 @@
             btnShuffle.addEventListener('click',()=>{
                 if(battleMode||gameOver)return;
                 shuffleMyFleet();if(gameMode==='bot')shuffleEnemyFleet();
-                saveNames();syncControls();statusMessage.textContent=myShips.length?'Флот готов. Нажмите «В бой».':'Расставьте флот.';
+                saveNames();syncControls();statusMessage.textContent=myShips.length?nextRoundStatus():'Расставьте флот.';
             });
             btnBattle.addEventListener('click',startBattle);
-            btnContinue.addEventListener('click',newRound);
+            btnContinue.addEventListener('click',()=>series?newRound():newGame());
             btnFinish.addEventListener('click',()=>{if(battleMode&&confirm('Сдаться и завершить партию?'))finishGame(false,'Вы завершили партию.');});
             btnHQHit.addEventListener('click',()=>{if(battleMode&&gameMode==='friend'&&withHQ&&lastEnemyHit&&enemyMarks[lastEnemyHit[0]][lastEnemyHit[1]]==='hit')finishGame(true,'Штаб соперника поражён!');});
             document.getElementById('btnClearStats').addEventListener('click',clearCurrentStats);
@@ -842,4 +915,5 @@
     </script>
 </body>
 </html>
+
 
