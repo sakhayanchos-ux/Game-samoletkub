@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>САМОЛЕТКУБ</title>
     <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D0%A1%D0%90%D0%9C%D0%9E%D0%9B%D0%95%D0%A2%D0%9A%D0%A3%D0%91%22%2C%22short_name%22%3A%22%D0%A1%D0%90%D0%9C%D0%9E%D0%9B%D0%95%D0%A2%D0%9A%D0%A3%D0%91%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a252f%22%2C%22theme_color%22%3A%22%231a252f%22%2C%22orientation%22%3A%22landscape%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox%3D'0 0 512 512'%253E%253Crect fill%3D'%25231a252f' width%3D'512' height%3D'512' rx%3D'100'%2F%253E%253Ctext x%3D'256' y%3D'320' text-anchor%3D'middle' fill%3D'%2523f1c40f' font-size%3D'250' font-family%3D'Arial'%253E%E2%9C%88%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -138,7 +138,12 @@
         .footer span { color: #d4a017; font-weight: bold; }
         /* Responsive cockpit: the boards always stay inside the available screen. */
         :root { color-scheme: dark; --vw:100vw; --vh:100dvh; --cell:26px; --axis:16px; }
-        html,body { width:100%;height:100%;overflow:hidden;overscroll-behavior:none; }
+        html,body { width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
+          touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+        #app,.overlay,.panel { touch-action:pan-x pan-y; }
+        .topbar,.bottom-bar,.game-container { touch-action:none; }
+        #app { -webkit-user-select:none;user-select:none; }
+        #app input,#app textarea { -webkit-user-select:text;user-select:text; }
         body { padding:0; display:block;min-height:0;background:#101b27; }
         [hidden] { display:none !important; }
         #app { position:fixed;inset:0 auto auto 0;width:var(--vw);height:var(--vh);display:flex;flex-direction:column;
@@ -156,7 +161,7 @@
         .player-section h2 { font-size:clamp(11px,calc(var(--cell) * .52),18px);line-height:16px;margin:0 0 2px;letter-spacing:.5px; }
         .field-container { flex:none; }
         .grid { grid-template-columns:repeat(10,var(--cell));grid-template-rows:repeat(10,var(--cell));padding:2px;gap:1px;flex:none; }
-        .cell { width:var(--cell);height:var(--cell);font-size:clamp(9px,calc(var(--cell) * .58),24px);touch-action:manipulation; }
+        .cell { width:var(--cell);height:var(--cell);font-size:clamp(9px,calc(var(--cell) * .58),24px);touch-action:none; }
         .col-labels-top,.col-labels-bottom { display:grid;grid-template-columns:repeat(10,var(--cell));gap:1px;letter-spacing:0; font-size:clamp(9px,calc(var(--cell) * .48),15px);line-height:1; }
         .col-labels-top div,.col-labels-bottom div { width:var(--cell);height:14px; }
         .row-label-left,.row-label-right { gap:1px;justify-content:center; font-size:clamp(9px,calc(var(--cell) * .48),15px); }
@@ -563,9 +568,13 @@
                 const cell=Math.max(5,Math.min(48,Math.floor(Math.min((availableW-padW)/10,(availableH-padH)/10))));
                 app.style.setProperty('--cell',cell+'px');
             }
+            // Keep game coordinates in unzoomed CSS pixels, even in iOS webviews
+            // that ignore the meta viewport during an accessibility gesture.
             function syncViewport() {
-                const vw=Math.floor(window.visualViewport?.width || innerWidth);
-                const vh=Math.floor(window.visualViewport?.height || innerHeight);
+                const viewport=window.visualViewport;
+                const scale=viewport?.scale || 1;
+                const vw=Math.round(viewport?.width ? viewport.width*scale : innerWidth);
+                const vh=Math.round(viewport?.height ? viewport.height*scale : innerHeight);
                 document.documentElement.style.setProperty('--vw',vw+'px');
                 document.documentElement.style.setProperty('--vh',vh+'px');
                 const turned=touchPhone() && preferLandscape && vh>vw;
@@ -591,6 +600,44 @@
                 } catch(_) { /* responsive canvas remains available */ }
                 syncViewport();
             }
+            // Stop native page zoom, not game taps or text-field editing.
+            function installZoomGuard() {
+                const options={passive:false,capture:true};
+                const editable=target=>!!target?.closest?.('input,textarea,select,[contenteditable="true"]');
+                const cancel=e=>{if(e.cancelable)e.preventDefault();};
+                const close=(a,b,radius)=>Math.hypot(a.x-b.x,a.y-b.y)<=radius;
+                let start=null,lastTap=null,multiTouch=false;
+                const point=t=>({x:t.clientX,y:t.clientY,time:Date.now()});
+                document.addEventListener('touchstart',e=>{
+                    if(e.touches.length>1){multiTouch=true;start=lastTap=null;cancel(e);return;}
+                    if(!multiTouch && !editable(e.target))start=point(e.changedTouches[0]);
+                    else {start=null;lastTap=null;}
+                },options);
+                document.addEventListener('touchmove',e=>{
+                    if(multiTouch||e.touches.length>1){multiTouch=true;start=lastTap=null;cancel(e);return;}
+                    if(start&&!close(start,point(e.touches[0]),12)){start=lastTap=null;}
+                },options);
+                document.addEventListener('touchend',e=>{
+                    if(multiTouch){cancel(e);if(!e.touches.length)multiTouch=false;start=lastTap=null;return;}
+                    const end=e.changedTouches[0]&&point(e.changedTouches[0]);
+                    if(!start||!end||editable(e.target)||!close(start,end,12)||end.time-start.time>500){start=lastTap=null;return;}
+                    const doubleTap=lastTap&&end.time-lastTap.time<=350&&close(lastTap,end,28);
+                    start=null;
+                    if(doubleTap&&e.cancelable){
+                        // Older Safari can still zoom on double-tap. Cancel that native
+                        // action, but deliver the second game click exactly once.
+                        cancel(e);
+                        const control=e.target?.closest?.('button,.cell');
+                        if(control&&!control.disabled&&control.isConnected)control.click();
+                        lastTap=null;
+                    }else lastTap=end;
+                },options);
+                document.addEventListener('touchcancel',()=>{start=lastTap=null;multiTouch=false;},options);
+                for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,cancel,options);
+                document.addEventListener('dblclick',e=>{if(!editable(e.target))cancel(e);},options);
+                document.addEventListener('wheel',e=>{if(e.ctrlKey)cancel(e);},options);
+            }
+            installZoomGuard();
             window.addEventListener('resize',syncViewport);
             window.visualViewport?.addEventListener('resize',syncViewport);
             document.addEventListener('fullscreenchange',syncViewport);
