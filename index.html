@@ -185,6 +185,8 @@
         .panel .stats-container { max-width:none;max-height:none;overflow:visible;width:100%;margin:0;padding:4px;border:0;background:transparent; }
         .panel .stats-container h3 { display:none; }
         .panel .stats-container .stat-row { font-size:12px; }
+        .stat-level { margin-top:3px; color:#e4edf5; font-size:12px; line-height:1.35; }
+        .stat-level strong { color:#ffffff; font-weight:700; }
         .panel-actions { display:flex;justify-content:center;gap:6px;flex-wrap:wrap; }
         .primary { background:#f0bd48;color:#172534; }
         .secondary { background:#344d64;color:#edf4fb; }
@@ -1172,7 +1174,22 @@
                 scoreboard.textContent='🏆 Серия '+seriesScoreText(series);
                 scoreboard.style.display='block';
             }
-            function displayStats(){const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';const s=gPS(my,opp);if(!s.length){statsList.innerHTML='Нет сыгранных партий';statsSummary.textContent='';scoreboard.style.display='none';}else{let h='',mw=0,ow=0;s.forEach((x,i)=>{let e=x.mode==='bot'?'🤖':'👥';if(x.difficulty==='easy')e+='🟢';else if(x.difficulty==='medium')e+='🟡';else if(x.difficulty==='hard')e+='🔴';if(x.hq)e+='🏛️';h+=`<div class="stat-row">Партия ${i+1}: ${escapeHTML(x.myName)} ${x.winnerIsMe?'1':'0'} - ${escapeHTML(x.oppName)} ${x.winnerIsMe?'0':'1'} (${escapeHTML(x.date)}) ${e}</div>`;if(x.seriesComplete)h+=`<div class="series-summary">Итог серии: ${Number(x.seriesWins)||0} : ${Number(x.seriesLosses)||0}</div>`;if(x.winnerIsMe)mw++;else ow++;});statsList.innerHTML=h;statsSummary.textContent=`Общий счёт: ${my} ${mw} — ${ow} ${opp}`;updateScoreboard();}}
+            function displayStats(){
+                const my=myNameInput.value||'Я',opp=oppNameInput.value||'Соперник';
+                const s=gPS(my,opp);
+                if(!s.length){statsList.innerHTML='Нет сыгранных партий';statsSummary.textContent='';scoreboard.style.display='none';return;}
+                let h='',mw=0,ow=0;
+                const levels={easy:'🟢 Лёгкий',medium:'🟡 Средний',hard:'🔴 Сложный'};
+                s.forEach((x,i)=>{
+                    const isBot=x.mode==='bot'||(!x.mode&&(['easy','medium','hard'].includes(x.difficulty)||x.oppName==='Бот'));
+                    const level=Object.hasOwn(levels,x.difficulty)?levels[x.difficulty]:'Не сохранён';
+                    const modeIcon=isBot?'🤖':'👥';
+                    h+=`<div class="stat-row">Партия ${i+1}: ${escapeHTML(x.myName)} ${x.winnerIsMe?'1':'0'} - ${escapeHTML(x.oppName)} ${x.winnerIsMe?'0':'1'} (${escapeHTML(x.date)}) ${modeIcon}${x.hq?' 🏛️':''}${isBot?`<div class="stat-level">Уровень бота: <strong>${level}</strong></div>`:''}</div>`;
+                    if(x.seriesComplete)h+=`<div class="series-summary">Итог серии: ${Number(x.seriesWins)||0} : ${Number(x.seriesLosses)||0}</div>`;
+                    if(x.winnerIsMe)mw++;else ow++;
+                });
+                statsList.innerHTML=h;statsSummary.textContent=`Общий счёт: ${my} ${mw} — ${ow} ${opp}`;updateScoreboard();
+            }
             function saveNames(){try{localStorage.setItem('sn_my',myNameInput.value);localStorage.setItem('sn_opp',oppNameInput.value);}catch(_){}}
             function loadNames(){try{const m=localStorage.getItem('sn_my'),o=localStorage.getItem('sn_opp');if(m)myNameInput.value=m;if(o)oppNameInput.value=o;}catch(_){}}
             function onNamesChanged(){saveNames();displayStats();updateScoreboard();}
