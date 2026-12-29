@@ -97,6 +97,7 @@
         .cell:active { transform: scale(0.92); }
         .cell.ship { background: #3b5998; }
         .cell.hit { background: #c0392b !important; color: white; animation: pop 0.2s ease; }
+        .cell.hit.hq-hit { background: #701c42 !important; box-shadow: inset 0 0 0 2px #c78499; }
         .cell.miss { background: #95a5a6 !important; color: #2c3e50; }
         .cell.revealed { background: #5b7bb5; }
         .cell.headquarters {
@@ -376,7 +377,7 @@
             const statsPanel = document.getElementById('statsPanel');
             const resultPanel = document.getElementById('resultPanel');
             const btnHQHit = document.getElementById('btnHQHit');
-            let botTimer = null, resultRecorded = false, lastEnemyHit = null;
+            let botTimer = null, resultRecorded = false, lastEnemyHit = null, reportedEnemyHQ = null;
             // Short original sound effects, synthesized locally. No downloads or
             // external sound effects. Audio is unlocked by the first user gesture.
             const soundBtn = document.getElementById('btnSound');
@@ -877,12 +878,16 @@
             function renderGrid(container, gridData, marks, showShips) {
                 container.querySelectorAll('.cell').forEach(cell => {
                     const r = parseInt(cell.dataset.row), c = parseInt(cell.dataset.col);
-                    cell.classList.remove('ship', 'hit', 'miss', 'revealed', 'headquarters');
+                    cell.classList.remove('ship', 'hit', 'miss', 'revealed', 'headquarters', 'hq-hit');
                     cell.textContent = '';
                     cell.style.background = '';
                     
                     if (marks[r][c] === 'hit') { 
-                        cell.classList.add('hit'); 
+                        cell.classList.add('hit');
+                        const allShips = container === myGridEl ? myShips : enemyShips;
+                        const isActualHQ = allShips.some(s => s.type === 'headquarters' && s.cells.some(([sr, sc]) => sr === r && sc === c));
+                        const isReportedHQ = container === enemyGridEl && gameMode === 'friend' && reportedEnemyHQ?.[0] === r && reportedEnemyHQ?.[1] === c;
+                        if (isActualHQ || isReportedHQ) cell.classList.add('hq-hit');
                         cell.textContent = 'X'; 
                     } else if (marks[r][c] === 'miss') { 
                         cell.classList.add('miss'); 
@@ -1130,6 +1135,7 @@
             }
 
             function resetMarks() {
+                reportedEnemyHQ = null;
                 myMarks=Array(SIZE).fill().map(()=>Array(SIZE).fill(''));
                 enemyMarks=Array(SIZE).fill().map(()=>Array(SIZE).fill(''));
                 showEnemyShips = false;
@@ -1208,7 +1214,7 @@
             btnBattle.addEventListener('click',startBattle);
             btnContinue.addEventListener('click',()=>series?newRound():newGame());
             btnFinish.addEventListener('click',()=>{if(battleMode&&confirm('Сдаться и завершить партию?'))finishGame(false,'Вы завершили партию.');});
-            btnHQHit.addEventListener('click',()=>{if(battleMode&&gameMode==='friend'&&withHQ&&lastEnemyHit&&enemyMarks[lastEnemyHit[0]][lastEnemyHit[1]]==='hit')finishGame(true,'Штаб соперника поражён!');});
+            btnHQHit.addEventListener('click',()=>{if(battleMode&&gameMode==='friend'&&withHQ&&lastEnemyHit&&enemyMarks[lastEnemyHit[0]][lastEnemyHit[1]]==='hit'){reportedEnemyHQ=[...lastEnemyHit];finishGame(true,'Штаб соперника поражён!');}});
             document.getElementById('btnClearStats').addEventListener('click',clearCurrentStats);
 
             loadNames();if(oppNameInput.value==='Бот')oppNameInput.value='';
